@@ -1,0 +1,30 @@
+<div class="portal-layout">
+  <aside class="sidebar">
+    <a class="brand" routerLink="/portal/dashboard" aria-label="FailSafe AI dashboard">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>failsafe<span>AI</span></span>
+    </a>
+    <p class="nav-caption">WORKSPACE</p>
+    <nav class="sidebar-nav" aria-label="Student workspace">
+      <a routerLink="/portal/dashboard" routerLinkActive="nav-link--active" [routerLinkActiveOptions]="{ exact: true }"><span class="nav-symbol">01</span> Overview</a>
+      <a routerLink="/portal/dashboard" fragment="applications"><span class="nav-symbol">02</span> My applications</a>
+      <a routerLink="/portal/applications/new" routerLinkActive="nav-link--active"><span class="nav-symbol">+</span> New application</a>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="privacy-card"><span class="privacy-mark">&#10003;</span><div><strong>Private by design</strong><small>Your applications are only visible to you.</small></div></div>
+      <div class="account-row">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="account-copy"><strong>{{ firstName() }}</strong><small>{{ user()?.email }}</small></span>
+        <button class="signout" type="button" (click)="signOut()" aria-label="Sign out" title="Sign out">&#8599;</button>
+      </div>
+    </div>
+  </aside>
+  <div class="portal-main">
+    <header class="portal-topbar">
+      <div><span class="topbar-kicker">STUDENT WORKSPACE</span><span class="topbar-divider">/</span><span class="topbar-current">Application protection</span></div>
+      <div class="topbar-right"><span class="secure-dot"></span><span>Secure workspace</span><span class="top-avatar">{{ initials() }}</span></div>
+    </header>
+    <main class="route-content"><router-outlet /></main>
+    <footer class="portal-footer"><span>FailSafe AI</span><span>Predict. Prevent. Protect.</span></footer>
+  </div>
+</div>

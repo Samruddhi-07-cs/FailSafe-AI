@@ -1,0 +1,59 @@
+<main class="auth-page">
+  <a class="auth-brand" routerLink="/" aria-label="FailSafe AI home">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span>failsafe<span>AI</span></span>
+  </a>
+  <div class="auth-layout">
+    <section class="auth-form-side">
+      <a class="back-link" routerLink="/">&larr; Back to home</a>
+      <div class="auth-heading">
+        <p class="eyebrow">{{ mode === 'register' ? 'Your next step starts here' : 'Welcome back' }}</p>
+        <h1>{{ mode === 'register' ? 'Create your workspace' : 'Sign in to your workspace' }}</h1>
+        <p>{{ mode === 'register' ? 'Bring your application details into one clear view.' : 'Pick up where you left off and see what needs your attention.' }}</p>
+      </div>
+      <form #authForm="ngForm" (ngSubmit)="submit(authForm)" novalidate>
+        @if (mode === 'register') {
+          <div class="field">
+            <label for="fullName">Full name</label>
+            <input id="fullName" name="fullName" type="text" autocomplete="name" [(ngModel)]="fullName" required maxlength="160" placeholder="Your name">
+          </div>
+        }
+        <div class="field">
+          <label for="email">Email address</label>
+          <input id="email" name="email" type="email" autocomplete="email" [(ngModel)]="email" required email maxlength="190" placeholder="you@example.edu">
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" [autocomplete]="mode === 'register' ? 'new-password' : 'current-password'" [(ngModel)]="password" required [minlength]="mode === 'register' ? 12 : 1" maxlength="72" placeholder="{{ mode === 'register' ? 'At least 12 characters' : 'Your password' }}">
+          @if (mode === 'register') { <small class="field-hint">Use at least 12 characters.</small> }
+        </div>
+        @if (mode === 'register') {
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <input id="confirmPassword" name="confirmPassword" type="password" autocomplete="new-password" [(ngModel)]="confirmPassword" required minlength="12" maxlength="72" placeholder="Enter it again">
+          </div>
+        }
+        @if (errorMessage) { <p class="form-error" role="alert">{{ errorMessage }}</p> }
+        <button class="button auth-submit" type="submit" [disabled]="loading">
+          {{ loading ? 'Please wait...' : mode === 'register' ? 'Create account' : 'Sign in' }}
+          @if (!loading) { <span aria-hidden="true">&rarr;</span> }
+        </button>
+      </form>
+      <p class="auth-switch">
+        {{ mode === 'register' ? 'Already have a workspace?' : 'New to FailSafe AI?' }}
+        <a [routerLink]="mode === 'register' ? '/login' : '/register'">{{ mode === 'register' ? 'Sign in' : 'Create an account' }}</a>
+      </p>
+      <p class="privacy-note"><span aria-hidden="true">&#9679;</span> Your application details stay private to your account.</p>
+    </section>
+    <aside class="auth-aside">
+      <img src="/students.jpg" alt="Students studying together at a table">
+      <div class="aside-shade"></div>
+      <div class="aside-copy">
+        <p class="eyebrow">One clear next step</p>
+        <h2>Make the process feel manageable.</h2>
+        <p>Keep deadlines, documents, and follow-ups connected while you focus on what comes next.</p>
+        <div class="aside-signoff"><span class="signoff-line"></span> Predict. Prevent. Protect.</div>
+      </div>
+    </aside>
+  </div>
+</main>

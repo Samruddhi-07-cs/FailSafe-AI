@@ -1,0 +1,16 @@
+<section class="create-page">
+  <a class="back-link" routerLink="/portal/dashboard">&larr; Back to overview</a>
+  <div class="create-layout">
+    <div class="create-intro"><p class="eyebrow">A new application</p><h1>Start with the essentials.</h1><p>Set the deadline first. You can add tasks and document requirements as you go.</p>
+      <div class="form-note"><span class="note-number">01</span><div><strong>One application at a time</strong><small>Keep each opportunity's tasks and documents in its own workspace.</small></div></div>
+    </div>
+    <form class="create-form" #applicationForm="ngForm" (ngSubmit)="submit(applicationForm)" novalidate>
+      <div class="form-title"><span>APPLICATION DETAILS</span><span class="required-mark">* Required</span></div>
+      <div class="field"><label for="applicationType">Application type</label><select id="applicationType" name="type" [(ngModel)]="type" required><option value="SCHOLARSHIP">Scholarship</option><option value="ADMISSION">College admission</option></select></div>
+      <div class="field"><label for="applicationTitle">Application name</label><input id="applicationTitle" name="title" type="text" [(ngModel)]="title" required maxlength="180" placeholder="e.g. Northshore Merit Scholarship"><small class="field-hint">Use a name you'll recognize in your list.</small></div>
+      <div class="field"><label for="deadline">Application deadline</label><input id="deadline" name="deadline" type="date" [(ngModel)]="deadline" [min]="'2026-01-01'" required><small class="field-hint">You can update your plan as the process changes.</small></div>
+      @if (errorMessage()) { <p class="form-error" role="alert">{{ errorMessage() }}</p> }
+      <div class="form-actions"><a class="button button--outline" routerLink="/portal/dashboard">Cancel</a><button class="button" type="submit" [disabled]="saving()">{{ saving() ? 'Creating...' : 'Create application' }} <span aria-hidden="true">&rarr;</span></button></div>
+    </form>
+  </div>
+</section>

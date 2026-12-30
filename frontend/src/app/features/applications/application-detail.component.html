@@ -1,0 +1,146 @@
+<section class="detail-page">
+  <a class="back-link" routerLink="/portal/dashboard">&larr; Back to overview</a>
+  @if (loading()) {
+    <div class="loading-state"><span class="loading-mark"></span> Loading application...</div>
+  } @else if (application(); as current) {
+    <header class="detail-heading">
+      <div><p class="eyebrow">{{ current.type === 'SCHOLARSHIP' ? 'SCHOLARSHIP APPLICATION' : 'COLLEGE APPLICATION' }}</p><h1>{{ current.title }}</h1><div class="detail-meta"><span class="status-pill" [class]="'status-pill ' + statusClass(current.status)">{{ current.status.replaceAll('_', ' ') }}</span><span>Deadline {{ current.deadline | date:'MMM d, y' }}</span></div></div>
+      @if (current.status === 'DRAFT') { <button class="button" type="button" (click)="submitApplication()">Mark as submitted <span aria-hidden="true">&rarr;</span></button> }
+    </header>
+
+    @if (errorMessage()) { <p class="page-error" role="alert">{{ errorMessage() }}</p> }
+    @if (successMessage()) { <p class="success-message" role="status">{{ successMessage() }}</p> }
+
+    <div class="detail-summary">
+      <div><span class="summary-label">TASKS</span><strong>{{ tasks().length }}</strong><small>{{ tasks().filter(t => t.status === 'COMPLETED').length }} complete</small></div>
+      <div><span class="summary-label">DOCUMENTS</span><strong>{{ documents().length }}</strong><small>{{ documents().filter(d => d.verificationStatus === 'VERIFIED').length }} verified</small></div>
+      <div><span class="summary-label">DEPENDENCIES</span><strong>{{ dependencies().length }}</strong><small>Connected task steps</small></div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Application management">
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'tasks'" [class.tab--active]="activeTab() === 'tasks'" (click)="activeTab.set('tasks')">Tasks <span>{{ tasks().length }}</span></button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'documents'" [class.tab--active]="activeTab() === 'documents'" (click)="activeTab.set('documents')">Documents <span>{{ documents().length }}</span></button>
+      <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'risk'" [class.tab--active]="activeTab() === 'risk'" (click)="activeTab.set('risk')">Risk & actions <span>{{ risk()?.score ?? '-' }}</span></button>
+    </div>
+
+    @if (activeTab() === 'tasks') {
+      <div class="management-grid">
+        <section class="list-panel" aria-labelledby="task-list-title">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR CHECKLIST</p><h2 id="task-list-title">Application tasks</h2></div><span class="count-tag">{{ tasks().length }} total</span></div>
+          @if (tasks().length === 0) {
+            <div class="empty-state"><h3>No tasks added yet.</h3><p>Break the application into manageable next steps.</p></div>
+          } @else {
+            <div class="task-list">
+              @for (task of tasks(); track task.id) {
+                <article class="task-row">
+                  <span class="task-status-mark" [class.task-status-mark--done]="task.status === 'COMPLETED'">{{ task.status === 'COMPLETED' ? '&#10003;' : 'T' }}</span>
+                  <div class="task-copy"><strong>{{ task.title }}</strong><small>{{ task.description || 'No description' }} <span class="task-date">{{ task.dueDate ? 'Due ' + (task.dueDate | date:'MMM d') : 'No deadline' }}</span></small></div>
+                  <select [value]="task.status" (change)="changeTaskStatus(task, $any($event.target).value)" [attr.aria-label]="'Status for ' + task.title">
+                    <option value="PENDING">Pending</option><option value="IN_PROGRESS">In progress</option><option value="COMPLETED">Completed</option><option value="BLOCKED">Blocked</option>
+                  </select>
+                </article>
+              }
+            </div>
+          }
+          <details class="dependency-details">
+            <summary>Connect task dependencies <span>{{ dependencies().length }} links</span></summary>
+            @if (tasks().length < 2) { <p class="field-hint">Add at least two tasks before connecting a dependency.</p> } @else {
+              <form class="dependency-form" #dependencyForm="ngForm" (ngSubmit)="addDependency(dependencyForm)">
+                <div class="field"><label for="prerequisite">This task comes first</label><select id="prerequisite" name="prerequisite" [(ngModel)]="prerequisiteTaskId" required><option value="" disabled>Select a task</option>@for (task of tasks(); track task.id) { <option [value]="task.id">{{ task.title }}</option> }</select></div>
+                <div class="field"><label for="dependent">Then this task</label><select id="dependent" name="dependent" [(ngModel)]="dependentTaskId" required><option value="" disabled>Select a task</option>@for (task of tasks(); track task.id) { <option [value]="task.id">{{ task.title }}</option> }</select></div>
+                <button class="button button--small" type="submit" [disabled]="saving()">Add link</button>
+              </form>
+            }
+          </details>
+        </section>
+        <section class="create-panel" aria-labelledby="add-task-title">
+          <div class="panel-heading"><div><p class="eyebrow">MAKE IT ACTIONABLE</p><h2 id="add-task-title">Add a task</h2></div><span class="plus-mark">+</span></div>
+          <form #taskForm="ngForm" (ngSubmit)="addTask(taskForm)" novalidate>
+            <div class="field"><label for="taskTitle">Task name</label><input id="taskTitle" name="taskTitle" [(ngModel)]="taskTitle" required maxlength="180" placeholder="e.g. Request recommendation letter"></div>
+            <div class="field"><label for="taskDescription">Details <span>Optional</span></label><textarea id="taskDescription" name="taskDescription" [(ngModel)]="taskDescription" maxlength="2000" placeholder="Add context or a reminder"></textarea></div>
+            <div class="field"><label for="taskDueDate">Due date <span>Optional</span></label><input id="taskDueDate" name="taskDueDate" type="date" [(ngModel)]="taskDueDate"></div>
+            <button class="button button--small" type="submit" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Add task' }}</button>
+          </form>
+        </section>
+      </div>
+    } @else if (activeTab() === 'documents') {
+      <div class="management-grid document-grid">
+        <section class="list-panel" aria-labelledby="document-list-title">
+          <div class="panel-heading"><div><p class="eyebrow">REQUIREMENTS</p><h2 id="document-list-title">Documents</h2></div><span class="count-tag">{{ documents().length }} total</span></div>
+          @if (documents().length === 0) {
+            <div class="empty-state"><h3>No documents listed.</h3><p>Track each required item and its verification state here.</p></div>
+          } @else {
+            <div class="document-list">
+              @for (document of documents(); track document.id) {
+                <article class="document-row"><span class="file-mark">PDF</span><div class="document-copy"><strong>{{ document.documentType.replaceAll('_', ' ') }}</strong><small>{{ document.fileName }} <span>{{ document.required ? 'Required' : 'Optional' }}</span></small></div><span class="verify-pill" [class]="'verify-pill ' + statusClass(document.verificationStatus)">{{ document.verificationStatus.replaceAll('_', ' ') }}</span></article>
+              }
+            </div>
+          }
+          <p class="storage-note"><strong>File storage:</strong> this screen records metadata for files already in your storage provider. File bytes are not sent to this API.</p>
+        </section>
+        <section class="create-panel" aria-labelledby="add-document-title">
+          <div class="panel-heading"><div><p class="eyebrow">TRACK A REQUIREMENT</p><h2 id="add-document-title">Add document</h2></div><span class="plus-mark">+</span></div>
+          <form #documentForm="ngForm" (ngSubmit)="addDocument(documentForm)" novalidate>
+            <div class="field"><label for="documentType">Document type</label><input id="documentType" name="documentType" [(ngModel)]="documentType" required maxlength="80" placeholder="INCOME_CERTIFICATE"></div>
+            <div class="field"><label for="fileName">File name</label><input id="fileName" name="fileName" [(ngModel)]="fileName" required maxlength="255" placeholder="income-certificate.pdf"></div>
+            <div class="field"><label for="contentType">File format</label><select id="contentType" name="contentType" [(ngModel)]="contentType" required><option value="application/pdf">PDF</option><option value="image/jpeg">JPEG image</option><option value="image/png">PNG image</option><option value="image/tiff">TIFF image</option></select></div>
+            <div class="field"><label for="storageReference">Storage reference</label><input id="storageReference" name="storageReference" [(ngModel)]="storageReference" required maxlength="1024" placeholder="Provider key or private reference"><small class="field-hint">Use the key returned by your file storage provider.</small></div>
+            <label class="required-toggle"><input type="checkbox" name="documentRequired" [(ngModel)]="documentRequired"><span>This document is required</span></label>
+            <button class="button button--small" type="submit" [disabled]="saving()">{{ saving() ? 'Saving...' : 'Add document' }}</button>
+          </form>
+        </section>
+      </div>
+    } @else {
+      @if (risk(); as currentRisk) {
+        <div class="risk-layout">
+          <section class="risk-score-panel" [class]="riskClass()">
+            <div class="risk-panel-heading"><div><p class="eyebrow">DETERMINISTIC HEURISTIC</p><h2>Failure risk</h2></div><span class="risk-label">{{ currentRisk.classification }}</span></div>
+            <div class="risk-score"><strong>{{ currentRisk.score }}</strong><span>/100</span></div>
+            <div class="risk-factors">
+              <div><span>Deadline</span><b>{{ currentRisk.deadlineRisk }}</b><i><em [style.width.%]="currentRisk.deadlineRisk"></em></i></div>
+              <div><span>Missing documents</span><b>{{ currentRisk.missingDocumentRisk }}</b><i><em [style.width.%]="currentRisk.missingDocumentRisk"></em></i></div>
+              <div><span>Dependencies</span><b>{{ currentRisk.dependencyRisk }}</b><i><em [style.width.%]="currentRisk.dependencyRisk"></em></i></div>
+              <div><span>Verification delay</span><b>{{ currentRisk.verificationDelayRisk }}</b><i><em [style.width.%]="currentRisk.verificationDelayRisk"></em></i></div>
+            </div>
+            <div class="risk-explanation">@for (factor of currentRisk.factors; track factor) { <p>{{ factor }}</p> }</div>
+          </section>
+
+          <section class="chain-panel">
+            <div class="panel-heading"><div><p class="eyebrow">WORKFLOW GRAPH</p><h2>Cascading risk</h2></div><span class="count-tag">{{ chain()?.blockedTaskCount ?? 0 }} at risk</span></div>
+            @if (chain()?.criticalPathTitles?.length) {
+              <div class="critical-path"><span>Critical path</span><ol>@for (title of chain()?.criticalPathTitles ?? []; track title) { <li>{{ title }}</li> }</ol></div>
+            }
+            @if (chain()?.blockedTasks?.length) {
+              <div class="blocked-list">@for (node of chain()?.blockedTasks ?? []; track node.id) { <article><span>{{ node.status }}</span><strong>{{ node.title }}</strong><small>{{ node.downstreamTaskIds.length }} downstream task(s)</small></article> }</div>
+            } @else { <div class="empty-state"><h3>No blocked nodes detected.</h3></div> }
+          </section>
+
+          <section class="recommendations-panel">
+            <div class="panel-heading"><div><p class="eyebrow">PRIORITY ACTIONS</p><h2>Recommended next steps</h2></div></div>
+            @for (recommendation of recommendations(); track recommendation.id) {
+              <article class="recommendation-row"><span [class]="'priority priority--' + recommendation.priority.toLowerCase()">{{ recommendation.priority }}</span><div><strong>{{ recommendation.title }}</strong><p>{{ recommendation.explanation }}</p></div></article>
+            }
+          </section>
+
+          <section class="simulation-panel">
+            <div class="panel-heading"><div><p class="eyebrow">WHAT-IF SIMULATION</p><h2>Compare scenarios</h2></div></div>
+            <div class="simulation-controls">
+              <div class="field"><label for="verificationDelay">Additional verification delay</label><input id="verificationDelay" type="number" min="0" max="90" [(ngModel)]="verificationDelayDays"><small class="field-hint">Days</small></div>
+              <div class="field"><label for="taskDuration">Task duration override</label><input id="taskDuration" type="number" min="1" max="30" [(ngModel)]="taskDurationDays"><small class="field-hint">Days for each task</small></div>
+              <button class="button button--small" type="button" (click)="runSimulation()">Recalculate</button>
+            </div>
+            @if (simulation(); as scenario) {
+              <div class="simulation-result">
+                <div><span>Baseline</span><strong>{{ scenario.baselineScore }}</strong><small>{{ scenario.baselineCompletion }}</small></div>
+                <span class="simulation-arrow">&rarr;</span>
+                <div><span>Projected</span><strong [class.projected-better]="scenario.projectedScore < scenario.baselineScore">{{ scenario.projectedScore }}</strong><small>{{ scenario.projectedCompletion }}</small></div>
+              </div>
+            }
+          </section>
+        </div>
+      }
+    }
+  } @else {
+    <div class="empty-state"><h3>Application unavailable.</h3><p>{{ errorMessage() }}</p><a class="button button--small" routerLink="/portal/dashboard">Return to overview</a></div>
+  }
+</section>

@@ -1,0 +1,54 @@
+<section class="dashboard-page">
+  <header class="page-heading dashboard-heading">
+    <div><p class="eyebrow">YOUR APPLICATIONS, AT A GLANCE</p><h1>Good day, {{ firstName() }}.</h1><p class="page-subtitle">A clear view of what is moving and what needs a moment of attention.</p></div>
+    <a class="button" routerLink="/portal/applications/new">New application <span aria-hidden="true">+</span></a>
+  </header>
+
+  @if (errorMessage()) { <p class="page-error" role="alert">{{ errorMessage() }} <button type="button" (click)="load()">Retry</button></p> }
+
+  <div class="metric-grid" aria-label="Application summary">
+    <article class="metric metric--green"><div class="metric-top"><span>Total applications</span><span class="metric-index">01</span></div><strong>{{ applications().length }}</strong><small>Across admissions and scholarships</small></article>
+    <article class="metric metric--coral"><div class="metric-top"><span>Open tasks</span><span class="metric-index">02</span></div><strong>{{ openTasks() }}</strong><small>Next steps still in progress</small></article>
+    <article class="metric metric--amber"><div class="metric-top"><span>Deadlines soon</span><span class="metric-index">03</span></div><strong>{{ upcomingDeadlines() }}</strong><small>Due within the next 14 days</small></article>
+  </div>
+
+  <div class="dashboard-columns">
+    <section class="applications-panel" id="applications" aria-labelledby="applications-title">
+      <div class="panel-heading"><div><p class="eyebrow">KEEP YOUR MOMENTUM</p><h2 id="applications-title">My applications</h2></div><a class="subtle-link" routerLink="/portal/applications/new">Add one <span aria-hidden="true">&rarr;</span></a></div>
+      @if (loading()) {
+        <div class="loading-state"><span class="loading-mark"></span> Loading your applications...</div>
+      } @else if (applications().length === 0) {
+        <div class="empty-state"><h3>Your workspace is ready.</h3><p>Add an application to start tracking its deadline, tasks, and documents.</p><a class="button button--small" routerLink="/portal/applications/new">Create an application</a></div>
+      } @else {
+        <div class="application-table" role="table" aria-label="Your applications">
+          <div class="table-head" role="row"><span role="columnheader">Application</span><span role="columnheader">Deadline</span><span role="columnheader">Status</span><span aria-hidden="true"></span></div>
+          @for (application of applications(); track application.id) {
+            <a class="application-row" role="row" [routerLink]="['/portal/applications', application.id]">
+              <span class="application-name"><span class="type-mark" [class.type-mark--scholarship]="application.type === 'SCHOLARSHIP'">{{ application.type === 'SCHOLARSHIP' ? 'S' : 'A' }}</span><span><strong>{{ application.title }}</strong><small>{{ application.type === 'SCHOLARSHIP' ? 'Scholarship' : 'Admission' }}</small></span></span>
+              <span class="deadline-cell"><strong>{{ formatDate(application.deadline) }}</strong><small [class.deadline-late]="daysRemaining(application.deadline) < 0">{{ deadlineLabel(application.deadline) }}</small></span>
+              <span><span class="status-pill" [class]="'status-pill ' + statusClass(application.status)">{{ application.status.replaceAll('_', ' ') }}</span></span>
+              <span class="row-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+          }
+        </div>
+      }
+    </section>
+
+    <aside class="next-panel" aria-labelledby="next-title">
+      <div class="next-top"><span class="next-mark">NEXT</span><span class="next-rule"></span></div>
+      <p class="eyebrow">A useful place to start</p>
+      <h2 id="next-title">Your next step</h2>
+      @if (nextTask(); as task) {
+        <div class="next-task"><span class="task-dot"></span><div><strong>{{ task.title }}</strong><small>{{ task.dueDate ? 'Due ' + formatDate(task.dueDate) : 'No due date set' }}</small></div></div>
+        <a class="subtle-link" [routerLink]="['/portal/applications', task.applicationId]">Open this application <span aria-hidden="true">&rarr;</span></a>
+      } @else if (!loading() && applications().length > 0) {
+        <p class="next-copy">Nothing is waiting on a task right now. Your applications are up to date.</p>
+        <a class="subtle-link" routerLink="/portal/dashboard" fragment="applications">Review applications <span aria-hidden="true">&rarr;</span></a>
+      } @else {
+        <p class="next-copy">Add your first application and we will keep its moving parts together here.</p>
+        <a class="subtle-link" routerLink="/portal/applications/new">Create an application <span aria-hidden="true">&rarr;</span></a>
+      }
+      <div class="next-foot"><span class="foot-check">&#10003;</span><span>Real status from your workspace. No invented scores.</span></div>
+    </aside>
+  </div>
+</section>

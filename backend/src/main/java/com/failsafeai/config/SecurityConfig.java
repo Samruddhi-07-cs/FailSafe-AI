@@ -16,14 +16,16 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 import com.failsafeai.repository.UserRepository;
 import com.failsafeai.security.JwtAuthenticationFilter;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.failsafeai.dto.ApiErrorResponse;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
 import java.io.IOException;
 import java.time.Instant;
 import java.util.Map;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.failsafeai.dto.ApiErrorResponse;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 
@@ -31,33 +33,79 @@ import org.springframework.http.MediaType;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ObjectMapper objectMapper,
-            JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectMapper objectMapper,
+            JwtAuthenticationFilter jwtAuthenticationFilter
+    ) throws Exception {
+
         return http
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> {
                 })
-                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .sessionManagement(session
+                        -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/api/health", "/api/auth/register", "/api/auth/login").permitAll()
-                        .anyRequest().authenticated())
+                        // Public health-check endpoints
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/api/health"
+                        ).permitAll()
+                        // Public authentication endpoints
+                        .requestMatchers(
+                                "/api/auth/register",
+                                "/api/auth/login"
+                        ).permitAll()
+                        // All other endpoints require authentication
+                        .anyRequest().authenticated()
+                )
                 .exceptionHandling(errors -> errors
-                        .authenticationEntryPoint((request, response, exception) -> writeError(
-                                objectMapper, request, response, HttpStatus.UNAUTHORIZED,
-                                "Authentication is required"))
-                        .accessDeniedHandler((request, response, exception) -> writeError(
-                                objectMapper, request, response, HttpStatus.FORBIDDEN, "Access denied")))
-                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                        .authenticationEntryPoint((request, response, exception)
+                                -> writeError(
+                                        objectMapper,
+                                        request,
+                                        response,
+                                        HttpStatus.UNAUTHORIZED,
+                                        "Authentication is required"
+                                ))
+                        .accessDeniedHandler((request, response, exception)
+                                -> writeError(
+                                        objectMapper,
+                                        request,
+                                        response,
+                                        HttpStatus.FORBIDDEN,
+                                        "Access denied"
+                                )))
+                .addFilterBefore(
+                        jwtAuthenticationFilter,
+                        UsernamePasswordAuthenticationFilter.class
+                )
                 .build();
     }
 
-    private void writeError(ObjectMapper objectMapper, HttpServletRequest request,
-            HttpServletResponse response, HttpStatus status, String message) throws IOException {
+    private void writeError(
+            ObjectMapper objectMapper,
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String message
+    ) throws IOException {
+
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getOutputStream(), new ApiErrorResponse(
-                Instant.now(), status.value(), status.getReasonPhrase(), message,
-                request.getRequestURI(), Map.of()));
+
+        objectMapper.writeValue(
+                response.getOutputStream(),
+                new ApiErrorResponse(
+                        Instant.now(),
+                        status.value(),
+                        status.getReasonPhrase(),
+                        message,
+                        request.getRequestURI(),
+                        Map.of()
+                )
+        );
     }
 
     @Bean
@@ -67,7 +115,8 @@ public class SecurityConfig {
                         .password(user.getPasswordHash())
                         .roles(user.getRole().name())
                         .build())
-                .orElseThrow(() -> new UsernameNotFoundException("Invalid email or password"));
+                .orElseThrow(()
+                        -> new UsernameNotFoundException("Invalid email or password"));
     }
 
     @Bean
@@ -76,7 +125,9 @@ public class SecurityConfig {
     }
 
     @Bean
-    AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+    AuthenticationManager authenticationManager(
+            AuthenticationConfiguration configuration
+    ) throws Exception {
         return configuration.getAuthenticationManager();
     }
 }
